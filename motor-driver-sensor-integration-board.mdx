@@ -373,7 +373,7 @@ A trace that is too narrow for its current runs hot and loses voltage, so the wi
 |------------|-------|---------|-------|
 | Motor power (VM) | 1.5 mm | Up to 3A (both channels) | Keep short, use copper pour where possible |
 | Motor outputs | 1.0 mm | Up to 1.5A per channel | DRV8833 to screw terminals |
-| Ground return | 1.0 mm or pour | Up to 3A | Use copper pour on bottom layer |
+| Ground return | 1.5 mm or pour | Up to 3A | Use copper pour on bottom layer |
 | I2C (SDA, SCL) | 0.2 mm | < 1 mA | Keep away from motor traces |
 | PWM signals | 0.2 mm | < 1 mA | Route on opposite side from I2C |
 | Analog (ISENSE) | 0.2 mm | < 1 mA | Guard with ground traces on both sides |
@@ -673,6 +673,170 @@ The board makes two claims: it measures the motor current, and the motors do not
 - **The sensor, flat and still:** `accelZ` about 1.00 g (16,384 counts), `ax` and `ay` about 0.00.
 - **The layout test.** Fix the board, wheels clear, and log `ax` for 10 s with the motors off, then 10 s at full speed. A much larger spread means motor current or vibration reaches the sensor; if it remains with the motors uncoupled from their load, it is electrical (ground or supply).
 - **The fault path.** Hold one shaft briefly at low duty: the current rises, the driver limits it at 2 A, and if it overheats nFAULT falls and the sketch prints "MOTOR FAULT DETECTED".
+
+## Exercises
+
+<InArticleAd />
+
+
+The exercises use this board: two motors at up to 1.5 A each, so 3 A in the supply and ground paths, and standard 1 oz copper (35 µm) on the two outer layers. Copper has a resistivity of 1.72 × 10⁻⁸ Ω·m at 20 °C. For heat, they use the IPC-2221 formula for an outer layer, $I = 0.048\,\Delta T^{0.44} A^{0.725}$, with $I$ in amperes, the temperature rise $\Delta T$ in °C and the copper cross-section $A$ in square mils (1 mil = 0.0254 mm). IPC-2152, the newer standard, uses charts; for outer layers it usually allows the same width or a narrower one, so IPC-2221 is the safe side.
+
+### Exercise 1: Trace widths for 3 A of motor current
+
+The motor supply VM and the ground return each carry the current of both motors. The trace table of this lesson gives VM 1.5 mm, and before this exercise it gave the ground return 1.0 mm. Check both against the formula.
+
+```text title="Exercise 1: one trace, seen end-on"
+        w = ?
+   ├────────────┤
+   ┌────────────┐  35 µm copper (1 oz)
+ ──┴────────────┴──────────  board
+```
+
+**Given:**
+- Current 3 A in VM and in the ground return
+- Outer layer, 1 oz copper (35 µm = 1.378 mil)
+- Allowed temperature rise: 10 °C, and as a second case 20 °C
+- A third case: 2 oz copper (70 µm), 10 °C rise
+
+**Find:** the width for 3 A at a 10 °C rise in 1 oz copper, at a 20 °C rise, and in 2 oz copper at a 10 °C rise; then the temperature rise of a 1.0 mm trace at 3 A.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Cross-section for a 10 °C rise.** Solve the formula for $A$: $A = \left(I / (0.048 \times 10^{0.44})\right)^{1/0.725}$. For 3 A this gives $A = 74.2$ square mils. ✅
+
+2. **Width in 1 oz copper.** $w = A / t = 74.2 / 1.378 = 53.8$ mil, which is 1.37 mm. ✅
+
+3. **A 20 °C rise.** $20^{0.44}$ is larger, so less copper is needed: $A = 48.7$ square mils, $w = 35.3$ mil = 0.90 mm. ✅
+
+4. **2 oz copper.** The cross-section is the same as in step 1, and the copper is twice as thick, so the width is half: $1.37 / 2 = 0.68$ mm. ✅
+
+5. **The 1.0 mm return.** Its cross-section is $(1.0 / 0.0254) \times 1.378 = 54.3$ square mils. Solve the formula for the rise: $\Delta T = \left(3 / (0.048 \times 54.3^{0.725})\right)^{1/0.44} = 16.7$ °C. At a 10 °C rise it carries only 2.39 A. ✅
+
+6. **Answer and check.** <span data-check="1.37" data-unit="mm" data-label="Width for 3 A, 1 oz, 10 °C rise" /> <span data-check="0.90" data-unit="mm" data-label="Width for 3 A, 1 oz, 20 °C rise" /> <span data-check="0.68" data-unit="mm" data-label="Width for 3 A, 2 oz, 10 °C rise" /> <span data-check="16.7" data-unit="°C" data-label="Rise of the 1.0 mm return at 3 A" /> The 1.5 mm VM trace passes (it carries 3.2 A at a 10 °C rise). The 1.0 mm return did not, so the table now gives it 1.5 mm, the same as VM; better still, let the return flow in the bottom ground pour, which is far wider than any trace. A trace that runs 7 °C warmer than planned does not burn, but the margin was the point of the rule. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 2: Where the motor supply voltage goes
+
+A small robot runs the board from a 2-cell lithium pack at 7.4 V. Both motors stall at the same moment, and the supply path carries 3 A. You want to know how much of the 7.4 V reaches the DRV8833, and which part takes the rest.
+
+```text title="Exercise 2: the supply loop"
+ J4+ ─[Q1 0.1 Ω]─[VM 40 mm]─► DRV8833
+ J4- ◄──────────[GND 40 mm]──────┘
+```
+
+**Given:**
+- Current 3 A
+- VM trace: 40 mm long, 1.5 mm wide, 1 oz
+- Ground return: 40 mm long, 1.0 mm wide (the old table), then 1.5 mm
+- Reverse polarity MOSFET Q1 (SI2301): on-resistance 0.1 Ω; the other choice, a P-MOSFET in SO-8 with 0.02 Ω
+- Copper at 20 °C
+
+**Find:** the voltage lost in the VM trace, in the 1.0 mm return and in Q1; the voltage left for the driver; and the voltage left with a 1.5 mm return and the 0.02 Ω MOSFET.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Resistance of the VM trace.** $R = \rho L / (w t) = 1.72 \times 10^{-8} \times 0.040 / (1.5 \times 10^{-3} \times 35 \times 10^{-6}) = 0.0131$ Ω. At 3 A it loses 39.3 mV. ✅
+
+2. **The 1.0 mm return.** The same length and two thirds of the width: 0.0197 Ω, so 59.0 mV. ✅
+
+3. **The MOSFET.** $3 \times 0.1 = 0.30$ V, and it turns $3^2 \times 0.1 = 0.9$ W into heat, far more than a SOT-23 can lose. ✅
+
+4. **Voltage at the driver.** $7.4 - 0.0393 - 0.0590 - 0.30 = 7.00$ V. ✅
+
+5. **The better parts.** With a 1.5 mm return (39.3 mV) and the 0.02 Ω MOSFET (0.06 V, 0.18 W): $7.4 - 0.0393 - 0.0393 - 0.06 = 7.26$ V. ✅
+
+6. **Answer and check.** <span data-check="39.3" data-unit="mV" data-label="Loss in the VM trace" /> <span data-check="59.0" data-unit="mV" data-label="Loss in the 1.0 mm return" /> <span data-check="0.30" data-unit="V" data-label="Loss in Q1" /> <span data-check="7.00" data-unit="V" data-label="Voltage at the driver" /> <span data-check="7.26" data-unit="V" data-label="Voltage at the driver, better parts" /> The copper loses about 0.1 V and the MOSFET three times as much. Wider traces help a little; the MOSFET choice decides the result. A loss of 0.4 V also lowers the motor speed by about 5 percent at full load. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 3: Vias for current and for heat
+
+Two jobs on this board need vias. A motor output changes from the top layer to the bottom layer near its screw terminal and carries up to 1.5 A; the VM path does the same with 3 A. Under the DRV8833, the thermal vias carry the heat of both channels, about 1.6 W, from the exposed pad to the bottom pour.
+
+```text title="Exercise 3: one via, cut in half"
+  top copper ─┐ ┌─ top copper
+              │ │  1.6 mm board
+  bottom ─────┘ └─ bottom copper
+            0.3 mm hole
+```
+
+**Given:**
+- Via: finished hole 0.3 mm, copper plating 25 µm on the wall, board 1.6 mm thick
+- Current in a via: treat the plated wall as an outer-layer trace in the IPC-2221 formula, 10 °C rise
+- Vias near one another do not share current equally: plan each via at half of its rating
+- Copper conducts heat at 385 W/(m·K); ignore the air or solder inside the hole
+- Thermal array: 16 vias (4 × 4), then 9 vias (3 × 3)
+
+**Find:** the current one via can carry, the number of vias for the 3 A of VM, the thermal resistance of one via and of the 16-via array, and the temperature difference across the array at 1.6 W.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Copper in the wall.** A ring from 0.3 mm to 0.35 mm across: $A = \frac{\pi}{4}(0.35^2 - 0.30^2) = 0.0255$ mm², which is 39.6 square mils. ✅
+
+2. **Current of one via.** $I = 0.048 \times 10^{0.44} \times 39.6^{0.725} = 1.90$ A. ✅
+
+3. **Vias for VM.** Each via is planned at $1.90 / 2 = 0.95$ A, so $3 / 0.95 = 3.2$, and 4 vias. A 1.5 A motor output needs 2. ✅
+
+4. **Heat through one via.** $R_{th} = L / (k A) = 0.0016 / (385 \times 0.0255 \times 10^{-6}) = 163$ K/W. ✅
+
+5. **The array.** 16 vias in parallel: $163 / 16 = 10.2$ K/W. At 1.6 W the top of the array is $1.6 \times 10.2 = 16.3$ °C warmer than the bottom. With 9 vias: 18.1 K/W and 29 °C. ✅
+
+6. **Answer and check.** <span data-check="1.90" data-unit="A" data-label="Current of one via" /> <span data-check="4" data-unit="vias" data-tol="0" data-label="Vias for 3 A" /> <span data-check="163" data-unit="K/W" data-label="Thermal resistance of one via" /> <span data-check="10.2" data-unit="K/W" data-label="Thermal resistance of 16 vias" /> <span data-check="16.3" data-unit="°C" data-label="Difference across 16 vias at 1.6 W" /> One via alone is a poor path for heat; sixteen in parallel make a good one. The bottom pour must then lose the heat to the air, so keep it large and unbroken under the driver. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 4: Thermal relief on the ground terminal
+
+The ground pin of the supply terminal J4 joins the bottom ground pour. KiCad joins a through-hole pad to a pour with thermal relief: a gap around the pad, crossed by narrow copper spokes, so the iron can heat the pad without the whole pour taking the heat. All 3 A of the motors leaves the board through these spokes.
+
+```text title="Exercise 4: the pad and its spokes"
+        ═══ pour ═══
+          ║ spoke
+   pour ══(pad)══ pour
+          ║
+        ═══ pour ═══
+```
+
+**Given:**
+- Pad 2.6 mm across, hole 1.3 mm, relief gap 0.5 mm
+- Spokes 0.5 mm wide (the KiCad default), 1 oz, bottom layer only
+- Current 3 A; IPC-2221 outer layer, 10 °C rise. The spokes are only 0.5 mm long and the pour cools them, so this is the safe side
+- A track placed near the pad can remove spokes: DRC accepts a pad with 2 spokes by default
+
+**Find:** the current one 0.5 mm spoke carries, the least number of 0.5 mm spokes for 3 A, and the current of 2 spokes 0.8 mm wide.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **One spoke.** $A = (0.5 / 0.0254) \times 1.378 = 27.1$ square mils, so $I = 0.048 \times 10^{0.44} \times 27.1^{0.725} = 1.45$ A. ✅
+
+2. **Spokes for 3 A.** $3 / 1.45 = 2.07$, so 3 spokes. Four spokes carry 5.8 A; two carry 2.9 A, less than the stall current. ✅
+
+3. **Wider spokes.** A 0.8 mm spoke carries 2.03 A, so 2 of them carry 4.07 A, enough even when a track takes away the other two. ✅
+
+4. **Answer and check.** <span data-check="1.45" data-unit="A" data-label="Current of one 0.5 mm spoke" /> <span data-check="3" data-unit="spokes" data-tol="0" data-label="Least number of 0.5 mm spokes" /> <span data-check="4.07" data-unit="A" data-label="Current of two 0.8 mm spokes" /> Set the spoke width of J4 to 0.8 mm in its pad properties, keep tracks away so all four spokes remain, and join the same pin to the top pour too: the current then has twice the copper. A solid connection would carry more, but the pad would be hard to solder by hand. ✅
+
+</Steps>
+
+</details>
 
 ## What You Have Learned
 
