@@ -683,7 +683,7 @@ The exercises use this board: two motors at up to 1.5 A each, so 3 A in the supp
 
 ### Exercise 1: Trace widths for 3 A of motor current
 
-The motor supply VM and the ground return each carry the current of both motors. The trace table of this lesson gives VM 1.5 mm, and before this exercise it gave the ground return 1.0 mm. Check both against the formula.
+The motor supply VM and the ground return each carry the current of both motors. A first layout of this board had VM 1.5 mm wide and the ground return 1.0 mm wide. Check both against the formula.
 
 ```text title="Exercise 1: one trace, seen end-on"
         w = ?
@@ -715,7 +715,7 @@ The motor supply VM and the ground return each carry the current of both motors.
 
 5. **The 1.0 mm return.** Its cross-section is $(1.0 / 0.0254) \times 1.378 = 54.3$ square mils. Solve the formula for the rise: $\Delta T = \left(3 / (0.048 \times 54.3^{0.725})\right)^{1/0.44} = 16.7$ °C. At a 10 °C rise it carries only 2.39 A. ✅
 
-6. **Answer and check.** <span data-check="1.37" data-unit="mm" data-label="Width for 3 A, 1 oz, 10 °C rise" /> <span data-check="0.90" data-unit="mm" data-label="Width for 3 A, 1 oz, 20 °C rise" /> <span data-check="0.68" data-unit="mm" data-label="Width for 3 A, 2 oz, 10 °C rise" /> <span data-check="16.7" data-unit="°C" data-label="Rise of the 1.0 mm return at 3 A" /> The 1.5 mm VM trace passes (it carries 3.2 A at a 10 °C rise). The 1.0 mm return did not, so the table now gives it 1.5 mm, the same as VM; better still, let the return flow in the bottom ground pour, which is far wider than any trace. A trace that runs 7 °C warmer than planned does not burn, but the margin was the point of the rule. ✅
+6. **Answer and check.** <span data-check="1.37" data-unit="mm" data-label="Width for 3 A, 1 oz, 10 °C rise" /> <span data-check="0.90" data-unit="mm" data-label="Width for 3 A, 1 oz, 20 °C rise" /> <span data-check="0.68" data-unit="mm" data-label="Width for 3 A, 2 oz, 10 °C rise" /> <span data-check="16.7" data-unit="°C" data-label="Rise of the 1.0 mm return at 3 A" /> The 1.5 mm VM trace passes (it carries 3.2 A at a 10 °C rise). The 1.0 mm return fails, which is why the trace table of this lesson gives the return 1.5 mm, the same as VM; better still, let the return flow in the bottom ground pour, which is far wider than any trace. A trace that runs 7 °C warmer than planned does not burn, but the margin was the point of the rule. ✅
 
 </Steps>
 
@@ -733,7 +733,7 @@ A small robot runs the board from a 2-cell lithium pack at 7.4 V. Both motors st
 **Given:**
 - Current 3 A
 - VM trace: 40 mm long, 1.5 mm wide, 1 oz
-- Ground return: 40 mm long, 1.0 mm wide (the old table), then 1.5 mm
+- Ground return: 40 mm long, 1.0 mm wide (the first layout), then 1.5 mm
 - Reverse polarity MOSFET Q1 (SI2301): on-resistance 0.1 Ω; the other choice, a P-MOSFET in SO-8 with 0.02 Ω
 - Copper at 20 °C
 

@@ -721,22 +721,22 @@ A milled board has bare holes. Each via is a short wire, pushed through and sold
 - When the board is turned over, the second face can be up to 0.15 mm out of place
 - The drill can wander 0.05 mm
 - At least 0.1 mm of copper ring must remain on every side, even in the worst case, to solder the wire
-- A factory via of the old rules: pad 0.6 mm, hole 0.3 mm
+- A via of factory size: pad 0.6 mm, hole 0.3 mm
 
-**Find:** the hole, the smallest pad, and the ring left if the old 0.6 mm via is drilled with a 0.8 mm bit.
+**Find:** the hole, the smallest pad, and the ring left if the factory-size via is drilled with a 0.8 mm bit.
 
 <details>
 <summary>**Solution**</summary>
 
 <Steps>
 
-1. **Hole.** $0.5 + 0.1 = 0.6$ mm. The old 0.3 mm hole cannot take the wire at all. ✅
+1. **Hole.** $0.5 + 0.1 = 0.6$ mm. A factory-size 0.3 mm hole cannot take the wire at all. ✅
 
 2. **Pad.** The ring must cover the 0.1 mm to solder, the 0.15 mm of the turn and the 0.05 mm of the drill on each side: $0.6 + 2 \times (0.1 + 0.15 + 0.05) = 1.2$ mm. ✅
 
-3. **The old via, drilled at 0.8 mm.** $(0.6 - 0.8) / 2 = -0.1$ mm: the drill is larger than the pad and removes it completely. ✅
+3. **The factory-size via, drilled at 0.8 mm.** $(0.6 - 0.8) / 2 = -0.1$ mm: the drill is larger than the pad and removes it completely. ✅
 
-4. **Answer and check.** <span data-check="0.6" data-unit="mm" data-tol="0.01" data-label="Via hole for the wire" /> <span data-check="1.2" data-unit="mm" data-tol="0.01" data-label="Smallest via pad" /> <span data-check="-0.1" data-unit="mm" data-tol="0.01" data-label="Ring left on the old via drilled at 0.8 mm" /> The design rules of this lesson now give a via of 1.2 mm with a 0.6 mm hole, and the drill step uses a bit for each hole size. Fewer and larger vias are the rule on a milled board; on a factory board, keep the factory's small vias. ✅
+4. **Answer and check.** <span data-check="0.6" data-unit="mm" data-tol="0.01" data-label="Via hole for the wire" /> <span data-check="1.2" data-unit="mm" data-tol="0.01" data-label="Smallest via pad" /> <span data-check="-0.1" data-unit="mm" data-tol="0.01" data-label="Ring left on the factory-size via drilled at 0.8 mm" /> The design rules of this lesson give a via of 1.2 mm with a 0.6 mm hole, and the drill step uses a bit for each hole size. Fewer and larger vias are the rule on a milled board; on a factory board, keep the factory's small vias. ✅
 
 </Steps>
 

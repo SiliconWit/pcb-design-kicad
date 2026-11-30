@@ -837,7 +837,7 @@ The parametric script of this lesson takes the load capacitors from a table keye
 
 4. **20 MHz, 9 pF.** Ideal 8 pF; the nearest value is 8.2 pF, giving 9.1 pF. ✅
 
-5. **Answer and check.** <span data-check="27" data-unit="pF" data-tol="0" data-label="Capacitor, 8 MHz crystal" /> <span data-check="18.5" data-unit="pF" data-label="Real load, 8 MHz crystal" /> <span data-check="8.2" data-unit="pF" data-tol="0" data-label="Capacitor, 20 MHz crystal" /> <span data-check="9.1" data-unit="pF" data-label="Real load, 20 MHz crystal" /> The old table gave 15 pF for the 8 MHz crystal and 18 pF for the 20 MHz one: both far from these values, with no warning. Call `load_caps()` with the $C_L$ from each crystal's data sheet, and a missing value now stops the script instead of producing a board. ✅
+5. **Answer and check.** <span data-check="27" data-unit="pF" data-tol="0" data-label="Capacitor, 8 MHz crystal" /> <span data-check="18.5" data-unit="pF" data-label="Real load, 8 MHz crystal" /> <span data-check="8.2" data-unit="pF" data-tol="0" data-label="Capacitor, 20 MHz crystal" /> <span data-check="9.1" data-unit="pF" data-label="Real load, 20 MHz crystal" /> The table in the parametric script gives 15 pF for the 8 MHz crystal and 18 pF for the 20 MHz one: both far from these values, with no warning. Call `load_caps()` with the $C_L$ from each crystal's data sheet, and a missing value now stops the script instead of producing a board. ✅
 
 </Steps>
 
