@@ -404,7 +404,7 @@ These parts need other tools than through-hole parts.
 </Card>
 
 :::tip[Instrument it]
-A [sensor board](/education/sensor-actuator-interfacing-stm32/) is worth building only if its readings can be trusted, and on this board that is decided by the layout. Keep the temperature sensor away from the regulator and the MCU, give each sensor its own decoupling capacitor, and keep the I2C tracks short and away from the crystal. Then the numbers it sends are ones you can act on.
+A sensor board is worth building only if its readings can be trusted, and on this board the layout decides that. Keep the temperature sensor (for example an SHT31) at the board edge, away from the regulator and the MCU, with a slot cut in the board around it so heat does not travel through the copper. Give each sensor its own 100 nF decoupling capacitor and keep the I2C tracks short and away from the crystal. Check the result by logging the board sensor beside a reference thermometer for an hour; the [live sensor node](/build/live-sensor-node/) build shows a finished board of this kind.
 :::
 
 ## First Power-On and Testing

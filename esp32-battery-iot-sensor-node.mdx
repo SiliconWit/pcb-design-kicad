@@ -560,7 +560,7 @@ Into a deeply discharged cell at 3.0V it is about 1 W. After D2, VIN is nearer 4
 </Steps>
 
 :::tip[Instrument it]
-This board turns a breadboard sensor into a node you can leave in a field. Give the sensor a vent, so it reads the real air and water stays out. Keep the antenna clear of the ground pour and of the battery. Choose the cell for the reporting rate you really need. The node can then [report from anywhere](/education/iot-systems/) over WiFi, cellular, or LoRaWAN to a broker you run, or to [siliconwit.io](https://siliconwit.io), our monitoring service, which keeps the record and alerts you when nobody is in the field; it works with any MQTT client.
+This board turns a breadboard sensor into a node you can leave in a field. Give the sensor a vent with a PTFE membrane so it reads the real air and water stays out, keep the antenna clear of the ground pour and the battery, and choose the cell for the reporting rate you really need. Report the battery voltage with every reading, so a failing cell shows weeks before the node goes silent. Any MQTT broker you run can take the readings; the [weather station](/build/weather-station/) build is a field node of this kind, and [siliconwit.io](https://siliconwit.io), our monitoring service, alerts you when one stops reporting.
 :::
 
 ## Manufacturing
