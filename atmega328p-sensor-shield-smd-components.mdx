@@ -229,7 +229,7 @@ A footprint is the pattern of pads one part needs on the board. For surface-moun
 3. **Design rules.** These are the limits KiCad holds you to while you route. Set the Default net class:
    - Track width: 0.25 mm. A track must be narrower than the TQFP pad it leaves, and a milling machine can still cut this width cleanly.
    - Clearance: 0.2 mm. The gap between two TQFP pads is about 0.25 mm, so a larger clearance would make every pin of the chip an error.
-   - Via size: 1.4 mm, drill 0.6 mm. On a milled board a via is a 0.5 mm wire soldered on both faces, so the hole must take the wire and the pad must survive the drill and the turn of the board
+   - Via size: 1.2 mm, drill 0.6 mm. On a milled board a via is a 0.5 mm wire soldered on both faces, so the hole must take the wire and the pad must survive the drill and the turn of the board
 
    Add a Power net class for `+5V`, `+3V3` and `GND`:
    - Track width: 0.5 mm. Supply tracks carry the current of the whole board, and a wider track loses less voltage.
@@ -720,7 +720,7 @@ A milled board has bare holes. Each via is a short wire, pushed through and sold
 - Wire: 0.5 mm; hole = wire + 0.1 mm
 - When the board is turned over, the second face can be up to 0.15 mm out of place
 - The drill can wander 0.05 mm
-- At least 0.2 mm of copper ring must remain on every side to solder the wire
+- At least 0.1 mm of copper ring must remain on every side, even in the worst case, to solder the wire
 - A factory via of the old rules: pad 0.6 mm, hole 0.3 mm
 
 **Find:** the hole, the smallest pad, and the ring left if the old 0.6 mm via is drilled with a 0.8 mm bit.
@@ -732,11 +732,11 @@ A milled board has bare holes. Each via is a short wire, pushed through and sold
 
 1. **Hole.** $0.5 + 0.1 = 0.6$ mm. The old 0.3 mm hole cannot take the wire at all. ✅
 
-2. **Pad.** The ring must cover the 0.2 mm to solder, the 0.15 mm of the turn and the 0.05 mm of the drill on each side: $0.6 + 2 \times (0.2 + 0.15 + 0.05) = 1.4$ mm. ✅
+2. **Pad.** The ring must cover the 0.1 mm to solder, the 0.15 mm of the turn and the 0.05 mm of the drill on each side: $0.6 + 2 \times (0.1 + 0.15 + 0.05) = 1.2$ mm. ✅
 
 3. **The old via, drilled at 0.8 mm.** $(0.6 - 0.8) / 2 = -0.1$ mm: the drill is larger than the pad and removes it completely. ✅
 
-4. **Answer and check.** <span data-check="0.6" data-unit="mm" data-tol="0.01" data-label="Via hole for the wire" /> <span data-check="1.4" data-unit="mm" data-tol="0.01" data-label="Smallest via pad" /> <span data-check="-0.1" data-unit="mm" data-tol="0.01" data-label="Ring left on the old via drilled at 0.8 mm" /> The design rules of this lesson now give a via of 1.4 mm with a 0.6 mm hole, and the drill step uses a bit for each hole size. Fewer and larger vias are the rule on a milled board; on a factory board, keep the factory's small vias. ✅
+4. **Answer and check.** <span data-check="0.6" data-unit="mm" data-tol="0.01" data-label="Via hole for the wire" /> <span data-check="1.2" data-unit="mm" data-tol="0.01" data-label="Smallest via pad" /> <span data-check="-0.1" data-unit="mm" data-tol="0.01" data-label="Ring left on the old via drilled at 0.8 mm" /> The design rules of this lesson now give a via of 1.2 mm with a 0.6 mm hole, and the drill step uses a bit for each hole size. Fewer and larger vias are the rule on a milled board; on a factory board, keep the factory's small vias. ✅
 
 </Steps>
 
