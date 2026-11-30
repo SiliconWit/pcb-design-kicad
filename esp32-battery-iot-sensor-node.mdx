@@ -744,6 +744,163 @@ The promise of this board is months on one cell. Measure what the budget rests o
 - **Wake energy.** Time one wake (serial log, or an oscilloscope across 1 Ω in the supply), put the measured time and current in the budget, and recompute the days.
 - **Temperature.** Compare with a thermometer beside the board, charger idle and then charging. A difference only while charging is heat from the TP4056.
 
+## Exercises
+
+<InArticleAd />
+
+
+The exercises use the node of this lesson: a 500 mAh lithium cell, the TP4056 charging at 0.5 A, the ME6211 regulator and an ESP32-C3 that sleeps between readings. Copper is 1 oz (35 µm) with a resistivity of 1.72 × 10⁻⁸ Ω·m.
+
+### Exercise 1: How hot the charger runs in a closed box
+
+The node sits in a sealed box on a fence in the sun, at 45 °C inside the box. USB or the solar panel gives 4.7 V at the TP4056 input after the diode. The TP4056 lowers its own current when its die reaches about 120 °C, so a charger with too little copper charges slowly. You compare a layout with a large copper area joined by vias to the bottom pour, and one with only the footprint pad.
+
+```text title="Exercise 1: heat path of the charger"
+ 4.7 V ─► TP4056 ─► cell 3.0 to 4.2 V
+            │ heat: (4.7 - Vcell) × I
+            ▼
+     pad, vias, copper, air
+```
+
+**Given:**
+- Input 4.7 V, set charge current 0.5 A, die limit 120 °C, air in the box 45 °C
+- Junction to air: 90 °C/W with the large copper area, 150 °C/W with only the pad (typical values for an ESOP-8 on a two-layer board; the curve in your charger's data sheet decides)
+- Cell at 3.7 V, then a deeply discharged cell at 3.0 V
+
+**Find:** the die temperature at 0.5 A into a 3.7 V cell with the large copper, and the current the charger allows into a 3.0 V cell with the large copper and with only the pad.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Heat at 3.7 V.** $P = (4.7 - 3.7) \times 0.5 = 0.50$ W. ✅
+
+2. **Die temperature, large copper.** $T_j = 45 + 0.50 \times 90 = 90$ °C, well under 120 °C: full current. With only the pad it is $45 + 0.50 \times 150 = 120$ °C, at the limit already. ✅
+
+3. **Heat at 3.0 V.** $P = 1.7 \times I$. The die may rise $120 - 45 = 75$ °C above the air. ✅
+
+4. **Allowed current.** Large copper: $I = 75 / (90 \times 1.7) = 0.490$ A, almost the full 0.5 A. Only the pad: $I = 75 / (150 \times 1.7) = 0.294$ A. ✅
+
+5. **Answer and check.** <span data-check="90" data-unit="°C" data-tol="1" data-label="Die temperature at 3.7 V, large copper" /> <span data-check="0.490" data-unit="A" data-label="Current into a 3.0 V cell, large copper" /> <span data-check="0.294" data-unit="A" data-label="Current into a 3.0 V cell, pad only" /> The charger is never damaged: it protects itself by charging slower. But a node on a solar panel gets only a few hours of sun, and a charger that runs at 60 percent of its current puts 40 percent less charge in the cell each day. The copper area is part of the charging design. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 2: The price of a battery voltage divider
+
+The lesson reports the cell voltage through two equal resistors from B+ to GND, with the middle on an ADC pin. The divider takes current all the time, also in deep sleep. With BLE reporting every 10 minutes, the rest of the node takes 101 µA on average.
+
+```text title="Exercise 2: the divider"
+ B+ ──┬── R ──┬── R ──┬── GND
+      │       │       │
+    cell    GPIO1   100 nF
+           (ADC)    to GND
+```
+
+**Given:**
+- Cell 500 mAh, average cell voltage over a discharge 3.7 V
+- Node without the divider: 101 µA average (BLE every 10 minutes)
+- Two choices: R = 100 kΩ, or R = 1 MΩ
+- No self-discharge
+
+**Find:** the divider current at 3.7 V and the battery life with each choice, and the life without a divider.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Divider currents.** $3.7 / 200\,\text{k}\Omega = 18.5$ µA with 100 kΩ, and $3.7 / 2\,\text{M}\Omega = 1.85$ µA with 1 MΩ. ✅
+
+2. **Without a divider.** $500 / 0.101 = 4{,}950$ h = 206.3 days. ✅
+
+3. **With 100 kΩ.** $500 / 0.1195 = 4{,}184$ h = 174.3 days, a loss of a month. ✅
+
+4. **With 1 MΩ.** $500 / 0.10285 = 4{,}861$ h = 202.6 days, a loss of under 4 days. ✅
+
+5. **Answer and check.** <span data-check="18.5" data-unit="µA" data-label="Divider current, 100 kΩ" /> <span data-check="174.3" data-unit="days" data-label="Battery life, 100 kΩ" /> <span data-check="202.6" data-unit="days" data-label="Battery life, 1 MΩ" /> <span data-check="206.3" data-unit="days" data-label="Battery life, no divider" /> A large resistor makes a weak source, which an ADC with a sample capacitor would read low. The 100 nF capacitor at the pin fixes that: it holds the voltage, and each sample takes only a little of its charge. To lose nothing at all, switch the divider with a MOSFET and read it once in each wake. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 3: Will the 3.3 V hold during a WiFi burst?
+
+When the radio transmits, the ESP32-C3 takes about 350 mA for a few milliseconds. That current passes through the cell's own resistance, the two protection MOSFETs, the traces and the regulator. Below its dropout the ME6211 can no longer hold 3.3 V, and its output follows its input down.
+
+```text title="Exercise 3: the path of the burst"
+ cell ─ 8205A ─ VBAT trace ─ ME6211 ─ ESP32
+ 0.15 Ω  0.05 Ω  50 mm, 0.4 mm  dropout
+ ◄──────── GND trace 50 mm ─────────┘
+```
+
+**Given:**
+- Burst current 350 mA
+- Cell internal resistance 0.15 Ω; both 8205A MOSFETs together 0.05 Ω
+- VBAT trace and its GND return: each 50 mm long, 0.4 mm wide, 1 oz
+- Regulator dropout at 350 mA: 0.3 V
+- The cell at rest: 3.5 V, about a third charged
+
+**Find:** the voltage lost before the regulator during the burst, the 3.3 V rail during the burst with the cell at 3.5 V, and the lowest resting cell voltage that keeps the rail at 3.3 V.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Trace resistance.** $R = 1.72 \times 10^{-8} \times 0.050 / (0.4 \times 10^{-3} \times 35 \times 10^{-6}) = 0.0614$ Ω for each trace, 0.123 Ω for both. ✅
+
+2. **Loss before the regulator.** Total resistance $0.15 + 0.05 + 0.123 = 0.323$ Ω. At 0.35 A: cell 52.5 mV, MOSFETs 17.5 mV, traces 43.0 mV, together 0.113 V. ✅
+
+3. **The rail with the cell at 3.5 V.** The regulator input is $3.5 - 0.113 = 3.387$ V. Less the dropout: $3.387 - 0.3 = 3.09$ V. ✅
+
+4. **Lowest resting cell voltage.** $3.3 + 0.3 + 0.113 = 3.71$ V. ✅
+
+5. **Answer and check.** <span data-check="0.113" data-unit="V" data-label="Loss before the regulator" /> <span data-check="3.09" data-unit="V" data-label="3.3 V rail during the burst, cell at 3.5 V" /> <span data-check="3.71" data-unit="V" data-label="Lowest cell voltage for a full 3.3 V" /> Below 3.71 V, which is most of the cell's range, the rail dips in each burst. The ESP32-C3 still runs at 3.09 V, but near empty the dip reaches the level where WiFi fails or the chip resets. Wider traces help little: 1.0 mm traces lower the loss only to 0.087 V. Two things help more: a 100 µF capacitor at the module, which supplies the first part of each burst, and firmware that sends nothing while the cell is under about 3.5 V. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 4: Clearance and creepage for a mains version
+
+A customer wants the same node in a cold room, powered from 230 V AC by a small AC/DC module on the board that gives 5 V. The 230 V traces must be kept away from everything a person can touch, which is the whole 5 V side. Two distances count. Clearance is the shortest distance through air. Creepage is the shortest distance along the board surface, where dust and moisture can make a path. In the first layout the L trace runs 3.5 mm from the edge of the 5 V ground pour.
+
+```text title="Exercise 4: the gap, from above"
+  L trace (230 V)   ████████████
+                       3.5 mm gap
+  5 V GND pour      ████████████
+```
+
+**Given:**
+- Typical values from the IEC 62368-1 tables for 230 V mains (overvoltage category II, pollution degree 2, material group IIIb, below 2000 m): reinforced insulation needs at least 3.0 mm of clearance and 5.0 mm of creepage
+- For comparison, IPC-2221 (Table 6-1, outer layer, no coating, 301 to 500 V peak) asks for 2.5 mm, as an electrical spacing for the board to work, not as a safety rule
+- Gap in the layout: 3.5 mm
+- The fix: a slot 1.5 mm wide milled through the board in the middle of the gap, which leaves 1.0 mm of board on each side. The slot runs past the ends of the copper by a distance e
+
+**Find:** the gap needed on a plain board, the creepage around the end of the slot when e = 2 mm, and the least e that gives 5.0 mm of creepage.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Plain board.** On a flat surface the creepage path is the gap itself, so the gap must meet the larger of the two values: 5.0 mm. The 3.5 mm gap passes clearance (3.0 mm) and fails creepage. ✅
+
+2. **With the slot.** A path along the surface cannot cross the slot, so it goes around its end: from the corner of the L trace to the corner of the slot (1.0 mm across, e along), across the slot end (1.5 mm), and back to the corner of the pour. The clearance through air is still 3.5 mm, which passes. ✅
+
+3. **Creepage with e = 2 mm.** $1.5 + 2\sqrt{1.0^2 + 2^2} = 1.5 + 2 \times 2.236 = 5.97$ mm. ✅
+
+4. **Least e.** $1.5 + 2\sqrt{1 + e^2} = 5.0$ gives $\sqrt{1 + e^2} = 1.75$, so $e = 1.44$ mm. ✅
+
+5. **Answer and check.** <span data-check="5.0" data-unit="mm" data-label="Gap needed on a plain board" /> <span data-check="5.97" data-unit="mm" data-label="Creepage around the slot, e = 2 mm" /> <span data-check="1.44" data-unit="mm" data-label="Least slot extension e" /> The IPC-2221 value of 2.5 mm keeps the board working; it does not protect a person, so it never sets a mains gap. Take the slot 2 mm or more past the copper, keep the inner layers and the parts' bodies to the same distances, and have a mains design checked by a test lab against the edition of the standard it is sold under. ✅
+
+</Steps>
+
+</details>
+
 ## What You Have Learned
 
 <InArticleAd />
