@@ -511,6 +511,158 @@ If the device does not appear on the host:
 - Random faults: check the 4.7 µF capacitor on VCAP1. Without it the core regulator is unstable.
 - Still nothing: change the cable. Some USB-C cables carry power only.
 
+## Exercises
+
+<InArticleAd />
+
+
+The exercises use this board: the JLC04161H-7628 stack-up with 0.21 mm of prepreg under the top layer, FR-4 with $\varepsilon_r$ = 4.3 as in the lesson, 35 µm outer copper, the ME6211 in SOT-23-5 and a USB-C receptacle with 5.1 kΩ on each CC pin.
+
+### Exercise 1: Track width and gap for 90 Ω
+
+The lesson's starting values, 0.2 mm tracks with a 0.15 mm gap, give 103 Ω by the IPC-2141 estimate, at the upper edge of the USB range (76.5 to 103.5 Ω). A second designer wants a 0.2 mm gap, because it is easier to make. You find the width that gives 90 Ω for each gap.
+
+```text title="Exercise 1: the pair over the plane"
+      ├ w ┤ ├ s ┤ ├ w ┤
+      █████       █████    D+ and D-
+  ───────────────────────── prepreg h
+  █████████████████████████ GND, layer 2
+```
+
+**Given:**
+- $Z_0 = \dfrac{87}{\sqrt{\varepsilon_r + 1.41}} \ln\dfrac{5.98\,h}{0.8\,w + t}$ and $Z_{diff} = 2 Z_0 \left(1 - 0.48\, e^{-0.96\, s/h}\right)$ (IPC-2141, approximate)
+- $h$ = 0.21 mm, $t$ = 0.035 mm, $\varepsilon_r$ = 4.3
+- Gaps to compare: 0.15 mm and 0.2 mm
+
+**Find:** the differential impedance of 0.2 mm tracks with a 0.2 mm gap, and the track width for 90 Ω with a 0.15 mm gap and with a 0.2 mm gap.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Check the lesson's values.** $w$ = 0.2 mm: $Z_0 = 36.4 \times \ln(1.256 / 0.195) = 67.8$ Ω. With $s$ = 0.15 mm: $Z_{diff} = 2 \times 67.8 \times (1 - 0.48 e^{-0.686}) = 102.8$ Ω. ✅
+
+2. **A 0.2 mm gap, same tracks.** $e^{-0.96 \times 0.2 / 0.21} = 0.401$, so $Z_{diff} = 135.6 \times (1 - 0.192) = 109.5$ Ω, outside the USB range. ✅
+
+3. **Width for 90 Ω, 0.15 mm gap.** The coupling factor is $1 - 0.48 \times 0.504 = 0.758$, so each track needs $Z_0 = 90 / (2 \times 0.758) = 59.4$ Ω. Solving $Z_0$ for $w$: $0.8\,w + 0.035 = 1.256 / e^{59.4 / 36.4} = 0.246$, so $w = 0.264$ mm. ✅
+
+4. **Width for 90 Ω, 0.2 mm gap.** Factor $1 - 0.48 \times 0.401 = 0.808$, $Z_0 = 55.7$ Ω, and $w = 0.296$ mm. ✅
+
+5. **Answer and check.** <span data-check="109.5" data-unit="Ω" data-label="0.2 mm tracks with a 0.2 mm gap" /> <span data-check="0.264" data-unit="mm" data-label="Width for 90 Ω, 0.15 mm gap" /> <span data-check="0.296" data-unit="mm" data-label="Width for 90 Ω, 0.2 mm gap" /> A wider gap couples the tracks less, so each one must be wider (lower $Z_0$) to keep 90 Ω. Both answers are estimates; the solder mask lowers the real value by a few ohms, which is one more reason to take the final width from the factory's calculator. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 2: How much the 3.3 V pin can give
+
+A customer wants to power a small sensor board from the 3V3 pin of the header. The ME6211 is rated 500 mA, but that is its current limit, not what its SOT-23-5 package can lose as heat. The board sits in a product at 50 °C.
+
+```text title="Exercise 2: the regulator's budget"
+ VBUS ─► ME6211 ─► 3.3 V ─┬─ STM32, 40 mA
+          heat            └─ header pin, ?
+```
+
+**Given:**
+- Input: USB 5.0 V, and 5.25 V at the top of its range
+- Junction to air: 250 °C/W (typical for SOT-23-5 on a small board)
+- Air 50 °C; highest junction temperature 125 °C
+- The STM32F411 running at 100 MHz with USB: about 40 mA
+
+**Find:** the largest power the regulator may lose, the largest output current at 5.0 V and at 5.25 V input, and the current left for the header pin at 5.25 V.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Largest power.** $(125 - 50) / 250 = 0.30$ W. ✅
+
+2. **Current at 5.0 V.** $0.30 / (5.0 - 3.3) = 0.176$ A. ✅
+
+3. **Current at 5.25 V.** $0.30 / (5.25 - 3.3) = 0.154$ A. Design for this one: some ports and chargers sit at the top of the range. ✅
+
+4. **For the header.** $154 - 40 = 114$ mA. ✅
+
+5. **Answer and check.** <span data-check="0.30" data-unit="W" data-label="Largest power" /> <span data-check="176" data-unit="mA" data-label="Largest current from 5.0 V" /> <span data-check="154" data-unit="mA" data-label="Largest current from 5.25 V" /> <span data-check="114" data-unit="mA" data-label="Current left for the header" /> Write "3V3 out: 100 mA at most" on the silkscreen or in the documentation. A load that needs more should take 5 V from VBUS and make its own 3.3 V, or the board needs a regulator in a larger package with copper on its tab. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 3: What the CC voltage tells the board
+
+The host pulls the CC wire up to 5 V through a resistor $R_p$; the board pulls it down through $R_d$ = 5.1 kΩ. The voltage between them tells the board how much current it may take. A designer in a hurry fits 10 kΩ in place of 5.1 kΩ.
+
+```text title="Exercise 3: the CC divider"
+ 5 V ─[ Rp, host ]─┬─ CC ─[ Rd ]─ GND
+                   │
+             board reads V(CC)
+```
+
+**Given:**
+- Host $R_p$ to 5 V: 56 kΩ (default USB power, 500 mA), 22 kΩ (1.5 A), 10 kΩ (3.0 A)
+- USB-C ranges seen at the board: 0.25 to 0.61 V means default; 0.70 to 1.16 V means 1.5 A; 1.31 to 2.04 V means 3.0 A
+- $R_d$ = 5.1 kΩ, then the wrong 10 kΩ
+
+**Find:** the CC voltage with each $R_p$ and the correct $R_d$, and the CC voltage on a default port (56 kΩ) with the wrong 10 kΩ.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Default port.** $5 \times 5.1 / (56 + 5.1) = 0.417$ V: default, inside 0.25 to 0.61 V. ✅
+
+2. **1.5 A port.** $5 \times 5.1 / (22 + 5.1) = 0.941$ V: inside 0.70 to 1.16 V. ✅
+
+3. **3.0 A port.** $5 \times 5.1 / (10 + 5.1) = 1.689$ V: inside 1.31 to 2.04 V. ✅
+
+4. **The wrong resistor on a default port.** $5 \times 10 / (56 + 10) = 0.758$ V, which falls in the 1.5 A range. ✅
+
+5. **Answer and check.** <span data-check="0.417" data-unit="V" data-label="CC with 56 kΩ" /> <span data-check="0.941" data-unit="V" data-label="CC with 22 kΩ" /> <span data-check="1.689" data-unit="V" data-label="CC with 10 kΩ" /> <span data-check="0.758" data-unit="V" data-label="Default port, wrong 10 kΩ" /> With the wrong resistor a board that reads CC believes a 500 mA port offers 1.5 A. This board does not read CC, so it only needs the host to see a device; a board that charges a battery or runs motors must have the exact 5.1 kΩ. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 4: How many stitching vias around the edge
+
+The lesson stitches the outer ground pours to the plane with vias every 3 to 5 mm around the edge. A common rule spaces them at most a twentieth of the shortest wavelength that matters, so that no gap between two vias acts as a slot antenna. On this board, take the 10th harmonic of the 100 MHz clock, 1 GHz.
+
+```text title="Exercise 4: vias round the edge"
+ ┌ • • • • • • • • • • • • • ┐
+ •    55 × 20 mm board        •
+ └ • • • • • • • • • • • • • ┘
+```
+
+**Given:**
+- Board 55 × 20 mm; vias on a rectangle 0.5 mm in from the edge
+- Highest frequency of interest: 1 GHz; effective permittivity of the outer layer 3.1
+- Spacing to use: 4 mm or less
+
+**Find:** the wavelength at 1 GHz on the board, the largest spacing by the twentieth rule, the length of the via line, and the number of vias at 4 mm or less.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Wavelength.** $\lambda = c / (f\sqrt{\varepsilon_{eff}}) = 3 \times 10^8 / (10^9 \times 1.761) = 0.170$ m = 170 mm. ✅
+
+2. **Largest spacing.** $170 / 20 = 8.5$ mm. The lesson's 3 to 5 mm meets it with room to spare. ✅
+
+3. **Length of the line.** The rectangle is $54 \times 19$ mm: $2 \times (54 + 19) = 146$ mm. ✅
+
+4. **Number of vias.** $146 / 4 = 36.5$, so 37 vias, 3.95 mm apart. ✅
+
+5. **Answer and check.** <span data-check="170" data-unit="mm" data-label="Wavelength at 1 GHz" /> <span data-check="8.5" data-unit="mm" data-label="Largest spacing" /> <span data-check="146" data-unit="mm" data-label="Length of the via line" /> <span data-check="37" data-unit="vias" data-tol="0" data-label="Number of vias" /> Vias are free on a factory board, so the closer spacing costs nothing. Check that none of them sits where a track or a pad must pass. Near the USB pair they go beside it, never between its two tracks. ✅
+
+</Steps>
+
+</details>
+
 ## What You Have Learned
 
 <InArticleAd />
