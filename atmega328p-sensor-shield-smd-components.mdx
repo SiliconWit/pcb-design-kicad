@@ -229,7 +229,7 @@ A footprint is the pattern of pads one part needs on the board. For surface-moun
 3. **Design rules.** These are the limits KiCad holds you to while you route. Set the Default net class:
    - Track width: 0.25 mm. A track must be narrower than the TQFP pad it leaves, and a milling machine can still cut this width cleanly.
    - Clearance: 0.2 mm. The gap between two TQFP pads is about 0.25 mm, so a larger clearance would make every pin of the chip an error.
-   - Via size: 0.6 mm, drill 0.3 mm
+   - Via size: 1.4 mm, drill 0.6 mm. On a milled board a via is a 0.5 mm wire soldered on both faces, so the hole must take the wire and the pad must survive the drill and the turn of the board
 
    Add a Power net class for `+5V`, `+3V3` and `GND`:
    - Track width: 0.5 mm. Supply tracks carry the current of the whole board, and a wider track loses less voltage.
@@ -331,7 +331,7 @@ Before you cut copper, do the six checks of the [breakout board](/education/pcb-
 
 6. **Mill the front copper.** Run the G-code for F.Cu.
 
-7. **Drill the holes.** Change to a 0.8mm drill and run the drill file. Two of the holes will line up the second face.
+7. **Drill the holes.** The drill file lists each hole size: run it once for each, with a 0.6mm bit for the vias and a 1.0mm bit for the header pins. Two of the holes will line up the second face.
 
 8. **Turn the board over** on two pins through two drilled holes. Fix it and set the tool height again.
 
@@ -351,7 +351,7 @@ If the board moves by 0.5mm when you turn it over, the vias miss their pads on t
 A factory coats the inside of each hole with copper. A milled board has bare holes, so a via joins nothing until you put a wire through it:
 
 <Steps>
-1. Push a short piece of bare copper wire (0.5mm diameter) through the via hole.
+1. Push a short piece of bare copper wire (0.5mm diameter) through the via hole (0.6mm).
 
 2. Solder the wire to the pad on the front, then turn the board and solder it to the pad on the back.
 
@@ -617,6 +617,167 @@ Test each number against something you know:
 - **No text after "Sensor Shield Ready"**: the program waits for ever on the bus. Idle SDA and SCL must read 3.3 V; 0 V means a missing pull-up or a short.
 
 That last case is the field weakness of this program: the I2C functions wait with no time limit and ignore the status `i2c_start()` returns, so one loose wire stops the board. A device on a site needs a timeout on each wait, a check of each status, and a check of the SHT30's CRC bytes.
+
+## Exercises
+
+<InArticleAd />
+
+
+The exercises use this shield: a 3.3 V I2C bus with two sensors, an ATmega328P-AU in TQFP-32, 0805 parts, and a board milled on a small CNC machine with a 30 degree V-bit.
+
+### Exercise 1: Pull-ups for a sensor on a cable
+
+A cold store wants the shield with its SHT30 on a probe, at the end of a 1 m cable, so that it reads the air in the room and not the box. The cable adds capacitance to SDA and SCL, and the pull-up resistors must charge it fast enough. The I2C standard measures the rise from 30 to 70 percent of the supply, which for a resistor charging a capacitor takes $t_r = 0.8473\,RC$.
+
+```text title="Exercise 1: one I2C line"
+ 3.3 V ──[ R ]──┬──── SDA to every chip
+                │
+             C bus (pins, tracks, cable)
+                │
+               GND
+```
+
+**Given:**
+- Supply 3.3 V; a chip must pull the line to 0.4 V while sinking at most 3 mA
+- Longest rise time: 1000 ns at 100 kHz, 300 ns at 400 kHz
+- Bus capacitance on the board alone: 30 pF
+- With the probe: the cable adds 60 pF, so 90 pF in all
+- Fitted pull-ups: 4.7 kΩ
+
+**Find:** the smallest pull-up, the largest pull-up at 400 kHz on the board alone and with the probe, and the rise time of 4.7 kΩ with the probe.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Smallest resistor.** The chip must hold the line at 0.4 V with 3 mA: $R_{min} = (3.3 - 0.4) / 0.003 = 967$ Ω. ✅
+
+2. **Largest at 400 kHz, board alone.** $R_{max} = 300\,\text{ns} / (0.8473 \times 30\,\text{pF}) = 11.8$ kΩ. ✅
+
+3. **Largest at 400 kHz, with the probe.** $300\,\text{ns} / (0.8473 \times 90\,\text{pF}) = 3.93$ kΩ. At 100 kHz the limit is 13.1 kΩ. ✅
+
+4. **Rise time with 4.7 kΩ and the probe.** $0.8473 \times 4{,}700 \times 90 \times 10^{-12} = 358$ ns: too slow for 400 kHz, fine for 100 kHz. ✅
+
+5. **Answer and check.** <span data-check="967" data-unit="Ω" data-label="Smallest pull-up" /> <span data-check="11.8" data-unit="kΩ" data-label="Largest pull-up at 400 kHz, board alone" /> <span data-check="3.93" data-unit="kΩ" data-label="Largest pull-up at 400 kHz, with the probe" /> <span data-check="358" data-unit="ns" data-label="Rise time, 4.7 kΩ with the probe" /> Either run the bus at 100 kHz, which is plenty for two sensors read once a second, or fit 2.2 kΩ (168 ns). A probe cable also picks up noise: for longer cables use a bus buffer made for the job. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 2: How deep the V-bit cuts, and how wide
+
+A V-bit is a cone with a small flat tip. The deeper it goes, the wider its channel: $w = w_{tip} + 2\,d \tan(\theta / 2)$, where $d$ is the depth and $\theta$ the angle of the point. FlatCAM plans the paths with the width you give it. If the board sits a little higher in one place, the bit goes deeper there, the channel is wider than planned, and it eats into the copper on both sides.
+
+```text title="Exercise 2: the bit in the copper"
+   \        /
+    \      /   30°
+  ███\____/███  copper 0.035 mm
+      tip 0.1
+```
+
+**Given:**
+- V-bit: 30 degree point, tip 0.1 mm wide
+- Copper 0.035 mm thick
+- Tool width given to FlatCAM: 0.15 mm
+- Where the board bows up, the bit cuts 0.1 mm deeper than planned
+- A signal track drawn 0.25 mm wide
+
+**Find:** the width at 0.05 mm and at 0.1 mm depth, the depth that gives the planned 0.15 mm, the width 0.1 mm deeper, and the width left of the 0.25 mm track there.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Half angle.** $\tan 15° = 0.268$. ✅
+
+2. **Two depths.** At 0.05 mm: $0.1 + 2 \times 0.05 \times 0.268 = 0.127$ mm. At 0.1 mm: 0.154 mm. ✅
+
+3. **Planned depth.** $d = (0.15 - 0.1) / (2 \times 0.268) = 0.093$ mm, about 0.06 mm into the board under the copper. ✅
+
+4. **0.1 mm deeper.** $0.1 + 2 \times 0.193 \times 0.268 = 0.204$ mm. Each channel is 0.054 mm wider than planned, 0.027 mm on each side. ✅
+
+5. **The track.** It has a channel on both sides, so it loses 0.054 mm: $0.25 - 0.054 = 0.196$ mm. ✅
+
+6. **Answer and check.** <span data-check="0.127" data-unit="mm" data-label="Width at 0.05 mm depth" /> <span data-check="0.154" data-unit="mm" data-label="Width at 0.1 mm depth" /> <span data-check="0.093" data-unit="mm" data-label="Depth for 0.15 mm" /> <span data-check="0.204" data-unit="mm" data-label="Width 0.1 mm deeper" /> <span data-check="0.196" data-unit="mm" data-label="Width left of the 0.25 mm track" /> A 0.1 mm bow makes the channel a third wider. The track survives, but a 0.15 mm track would be left at 0.1 mm and could lift. This is why the lesson asks for a flat board and a touch probe, and why many machines measure the height of the board at many points and correct the depth (height mapping). ✅
+
+</Steps>
+
+</details>
+
+### Exercise 3: Vias you can make on a milled board
+
+A milled board has bare holes. Each via is a short wire, pushed through and soldered on both faces. The hole must take the wire, and the pad must still have copper all around the hole after the drill wanders and after the board is turned over for the second face.
+
+```text title="Exercise 3: a wire via, from above"
+      pad
+    ( (•) )   • wire 0.5 mm in its hole
+      ring left after the errors
+```
+
+**Given:**
+- Wire: 0.5 mm; hole = wire + 0.1 mm
+- When the board is turned over, the second face can be up to 0.15 mm out of place
+- The drill can wander 0.05 mm
+- At least 0.2 mm of copper ring must remain on every side to solder the wire
+- A factory via of the old rules: pad 0.6 mm, hole 0.3 mm
+
+**Find:** the hole, the smallest pad, and the ring left if the old 0.6 mm via is drilled with a 0.8 mm bit.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Hole.** $0.5 + 0.1 = 0.6$ mm. The old 0.3 mm hole cannot take the wire at all. ✅
+
+2. **Pad.** The ring must cover the 0.2 mm to solder, the 0.15 mm of the turn and the 0.05 mm of the drill on each side: $0.6 + 2 \times (0.2 + 0.15 + 0.05) = 1.4$ mm. ✅
+
+3. **The old via, drilled at 0.8 mm.** $(0.6 - 0.8) / 2 = -0.1$ mm: the drill is larger than the pad and removes it completely. ✅
+
+4. **Answer and check.** <span data-check="0.6" data-unit="mm" data-tol="0.01" data-label="Via hole for the wire" /> <span data-check="1.4" data-unit="mm" data-tol="0.01" data-label="Smallest via pad" /> <span data-check="-0.1" data-unit="mm" data-tol="0.01" data-label="Ring left on the old via drilled at 0.8 mm" /> The design rules of this lesson now give a via of 1.4 mm with a 0.6 mm hole, and the drill step uses a bit for each hole size. Fewer and larger vias are the rule on a milled board; on a factory board, keep the factory's small vias. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 4: How far the decoupling capacitor may sit
+
+Each 100 nF capacitor must supply the short pulses of current the ATmega328P takes on each clock edge. The track from the capacitor to the pin and back to ground forms a loop with inductance, which resists a fast change of current. As a rough guide, the loop adds about 1 nH for each millimetre between the capacitor and the pin.
+
+```text title="Exercise 4: the decoupling loop"
+ VCC pin ──── x mm ────┐
+                     ─┴─ 100 nF
+ GND pin ──── x mm ────┘
+```
+
+**Given:**
+- Capacitor: 100 nF in 0805, with 0.8 nH of its own inductance and 0.03 Ω of resistance
+- Placement: 3 mm from the pin (the rule of this lesson), or 15 mm (a careless layout)
+- A current pulse rises by 20 mA in 2 ns
+- The 16 MHz clock has strong harmonics; take 64 MHz as an example
+
+**Find:** for each placement, the frequency above which the capacitor acts as an inductor, its impedance at 64 MHz, and the voltage dip from the pulse.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Inductance.** 3 mm: $0.8 + 3 = 3.8$ nH. 15 mm: $0.8 + 15 = 15.8$ nH. ✅
+
+2. **Resonance.** $f_0 = 1 / (2\pi\sqrt{LC})$: 8.16 MHz at 3 mm, 4.00 MHz at 15 mm. Above $f_0$ the inductance decides the impedance. ✅
+
+3. **Impedance at 64 MHz.** $|Z| \approx 2\pi f L - 1/(2\pi f C)$: $1.528 - 0.025 = 1.50$ Ω at 3 mm, and 6.33 Ω at 15 mm. ✅
+
+4. **Voltage dip.** $V = L\,\Delta I / \Delta t = L \times 10^7$ A/s: 38 mV at 3 mm, 158 mV at 15 mm. ✅
+
+5. **Answer and check.** <span data-check="8.16" data-unit="MHz" data-label="Resonance, 3 mm" /> <span data-check="4.00" data-unit="MHz" data-label="Resonance, 15 mm" /> <span data-check="1.50" data-unit="Ω" data-label="Impedance at 64 MHz, 3 mm" /> <span data-check="6.33" data-unit="Ω" data-label="Impedance at 64 MHz, 15 mm" /> <span data-check="38" data-unit="mV" data-label="Dip at 3 mm" /> <span data-check="158" data-unit="mV" data-label="Dip at 15 mm" /> At these frequencies the capacitor value hardly matters; the loop does. A 10 nF capacitor at 15 mm would be no better. Short and wide connections, with the ground side to the pour by the shortest path, are the whole of decoupling. ✅
+
+</Steps>
+
+</details>
 
 ## What You Have Learned
 
