@@ -591,6 +591,166 @@ The state machine sends the colour data one bit at a time. The processor only wr
 
 The PIO assembler (`pioasm`, built with the Pico SDK) turns a `.pio` file into a C header that you include in your program.
 
+## Exercises
+
+<InArticleAd />
+
+
+The exercises use this board on the factory's standard four-layer 1.6 mm stack-up (JLC04161H-7628): 1 oz outer copper, 0.5 oz inner copper, 0.2104 mm of prepreg under each outer layer and a 1.065 mm core, with ground on layer 2 and 3.3 V on layer 3. FR-4 has a relative permittivity of 4.4 here.
+
+### Exercise 1: The stack-up, layer by layer
+
+Before you order, you check that the stack-up in KiCad adds up to the board you will receive, how far layer 2 lies below the top, and whether the factory can drill the vias you drew.
+
+```text title="Exercise 1: the stack-up"
+ F.Cu   35 µm
+ prepreg 0.2104 mm
+ In1.Cu  17.5 µm  GND
+ core    1.065 mm
+ In2.Cu  17.5 µm  3.3 V
+ prepreg 0.2104 mm
+ B.Cu   35 µm
+```
+
+**Given:**
+- The seven layers in the sketch (solder mask not counted)
+- Vias: 0.3 mm drill through the whole board
+- The factory drills holes up to 10 times as deep as they are wide (aspect ratio 10:1)
+
+**Find:** the total thickness, the distance from the top surface of F.Cu to the top of the ground plane, the aspect ratio of the 0.3 mm via, and the smallest drill the factory allows on this board.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Total.** $2 \times 0.035 + 2 \times 0.2104 + 2 \times 0.0175 + 1.065 = 1.591$ mm, the 1.6 mm board within its tolerance. ✅
+
+2. **Top of F.Cu to the plane.** $0.035 + 0.2104 = 0.245$ mm. The height that sets the impedance of a top track is the prepreg alone, 0.2104 mm. ✅
+
+3. **Aspect ratio.** $1.591 / 0.3 = 5.3$, well inside 10. ✅
+
+4. **Smallest drill.** $1.591 / 10 = 0.16$ mm. The 0.3 mm via is twice that, so it is cheap and safe; 0.2 mm is still possible under the QFN pad if you need more vias there. ✅
+
+5. **Answer and check.** <span data-check="1.591" data-unit="mm" data-label="Total thickness" /> <span data-check="0.245" data-unit="mm" data-label="Top of F.Cu to the ground plane" /> <span data-check="5.3" data-unit="" data-label="Aspect ratio of the 0.3 mm via" /> <span data-check="0.16" data-unit="mm" data-label="Smallest drill" /> Enter these thicknesses in **Board Setup > Physical Stackup**: KiCad uses them for the impedance and for the length of each via in the length tuning tool. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 2: Load capacitors and the frequency of the crystal
+
+The board uses 15 pF capacitors on a 12 MHz crystal specified for a 15 pF load. The lesson says it then runs a few tens of parts per million fast. A crystal's frequency moves with its load: $\Delta f / f = \frac{C_1}{2}\left(\frac{1}{C_0 + C_{L,\text{actual}}} - \frac{1}{C_0 + C_{L,\text{spec}}}\right)$, where $C_1$ is its motional capacitance and $C_0$ the capacitance of its case and pins.
+
+```text title="Exercise 2: crystal and load"
+ XIN ──┬──[ 12 MHz ]──┬── XOUT
+      ─┴─ 15 pF      ─┴─ 15 pF
+       │              │
+      GND            GND
+```
+
+**Given:**
+- Crystal: 12 MHz, specified load $C_L$ = 15 pF, $C_1$ = 4 fF, $C_0$ = 2 pF (typical for a 3.2 × 2.5 mm crystal)
+- Stray capacitance of pins and tracks: 5 pF
+- Fitted capacitors: 15 pF each
+- Full-speed USB accepts a clock error of 2,500 parts per million
+
+**Find:** the load the crystal sees, how far its frequency moves in parts per million, and the capacitor value that gives the specified load.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Load seen.** The two capacitors in series plus the stray: $15/2 + 5 = 12.5$ pF. ✅
+
+2. **Frequency shift.** $\frac{4 \times 10^{-15}}{2}\left(\frac{1}{14.5\,\text{pF}} - \frac{1}{17\,\text{pF}}\right) = 2 \times 10^{-15} \times 1.014 \times 10^{10} = 20.3 \times 10^{-6}$: 20.3 ppm fast. ✅
+
+3. **Capacitor for 15 pF.** $C = 2\,(15 - 5) = 20$ pF. ✅
+
+4. **Answer and check.** <span data-check="12.5" data-unit="pF" data-label="Load the crystal sees" /> <span data-check="20.3" data-unit="ppm" data-label="Frequency shift" /> <span data-check="20" data-unit="pF" data-tol="0" data-label="Capacitor for the specified load" /> 20 ppm is more than a hundred times inside the USB limit, so the board works. It matters for timekeeping: 20 ppm is 1.8 s a day. The stray of 5 pF is itself a guess; measure the frequency on one board and adjust the capacitors if time matters. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 3: The inductance of a decoupling capacitor's vias
+
+A 100 nF 0402 capacitor sits beside an IOVDD pin on the top layer. Its ground pad has a via down to the ground plane on layer 2, and its 3.3 V pad a via down to the 3.3 V plane on layer 3. Each via is a short inductor, and the longer one is far longer. A common estimate for a via of length $h$ and diameter $d$ (both in mm) is $L = 0.2\,h\left[\ln(4h/d) + 1\right]$ nH.
+
+```text title="Exercise 3: the capacitor and its vias"
+   ┌─C─┐       top: 0402, pads
+   │   │
+ GND   │       layer 2 (0.245 mm down)
+       │
+      3.3 V    layer 3 (1.328 mm down)
+```
+
+**Given:**
+- Via diameter 0.3 mm
+- Depth to layer 2: 0.245 mm; to layer 3: $0.245 + 0.0175 + 1.065 = 1.328$ mm
+- Capacitor's own inductance 0.4 nH; pads and short tracks 0.5 nH
+- The RP2040 runs at 133 MHz
+
+**Find:** the inductance of each via, the total inductance of the path, the frequency where the capacitor stops acting as a capacitor, and its impedance at 133 MHz.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Via to layer 2.** $0.2 \times 0.245 \times (\ln 3.27 + 1) = 0.107$ nH. ✅
+
+2. **Via to layer 3.** $0.2 \times 1.328 \times (\ln 17.7 + 1) = 1.03$ nH. ✅
+
+3. **Total.** $0.4 + 0.5 + 0.107 + 1.03 = 2.04$ nH. ✅
+
+4. **Resonance.** $f_0 = 1/(2\pi\sqrt{2.04\,\text{nH} \times 100\,\text{nF}}) = 11.2$ MHz. ✅
+
+5. **Impedance at 133 MHz.** $2\pi \times 133 \times 10^6 \times 2.04 \times 10^{-9} - 1/(2\pi \times 133 \times 10^6 \times 100 \times 10^{-9}) = 1.70 - 0.01 = 1.69$ Ω. ✅
+
+6. **Answer and check.** <span data-check="0.107" data-unit="nH" data-label="Via to layer 2" /> <span data-check="1.03" data-unit="nH" data-label="Via to layer 3" /> <span data-check="2.04" data-unit="nH" data-label="Total inductance" /> <span data-check="11.2" data-unit="MHz" data-label="Resonance" /> <span data-check="1.69" data-unit="Ω" data-label="Impedance at 133 MHz" /> The deep via is half of the whole inductance. Two vias side by side on the 3.3 V pad halve it, and so does a via placed in the pad itself (filled and capped by the factory). The short via to the ground plane costs almost nothing, so the stack-up with ground on layer 2 helps every capacitor on the top. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 4: How much does 5 mm of length matter?
+
+The lesson matches the six QSPI tracks to within 5 mm and keeps them under 25 mm, with the flash clock at up to 133 MHz. A signal on a top-layer track travels partly in FR-4 and partly in air, so it sees an effective permittivity between the two. A common estimate for a microstrip is $\varepsilon_{eff} = \frac{\varepsilon_r + 1}{2} + \frac{\varepsilon_r - 1}{2}\left(1 + 12\,h/w\right)^{-1/2}$.
+
+```text title="Exercise 4: one clock, four data lines"
+ RP2040 ─ CLK ─────────► flash
+        ─ IO0..IO3 ────►  ≤ 25 mm,
+                          matched to 5 mm
+```
+
+**Given:**
+- Track 0.15 mm wide, 0.2104 mm above the ground plane, $\varepsilon_r$ = 4.4
+- Speed of light $3 \times 10^8$ m/s
+- Clock period at 133 MHz: 7.5 ns
+
+**Find:** the effective permittivity, the delay per millimetre, the skew from a 5 mm difference, and that skew as a percentage of the clock period.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Effective permittivity.** $12\,h/w = 16.8$, so $\varepsilon_{eff} = 2.7 + 1.7 \times 17.8^{-1/2} = 3.10$. ✅
+
+2. **Delay per millimetre.** $\sqrt{3.10} / (3 \times 10^8) = 5.87 \times 10^{-9}$ s/m, which is 5.87 ps per mm. ✅
+
+3. **Skew of 5 mm.** $5 \times 5.87 = 29.4$ ps. The whole 25 mm track takes 147 ps. ✅
+
+4. **Share of the period.** $29.4 / 7{,}500 = 0.39$ percent. ✅
+
+5. **Answer and check.** <span data-check="3.10" data-unit="" data-label="Effective permittivity" /> <span data-check="5.87" data-unit="ps/mm" data-label="Delay per millimetre" /> <span data-check="29.4" data-unit="ps" data-label="Skew from 5 mm" /> <span data-check="0.39" data-unit="%" data-label="Skew as a share of the period" /> The lesson's "1 mm in about 6 ps" holds. At these lengths the skew is tiny; the rule keeps the habit for faster links, where a period is a few hundred picoseconds and 5 mm would be a tenth of it. Short tracks and an unbroken plane matter more here than exact length. ✅
+
+</Steps>
+
+</details>
+
 ## What You Have Learned
 
 <InArticleAd />
