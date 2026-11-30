@@ -962,6 +962,155 @@ avrdude -c arduino -P /dev/ttyUSB0 -b 115200 -p m328p -U flash:w:blink.hex:i
 
 Keep both connectors in use: J5 for daily uploads, and J2 for the fuses, the bootloader, and a chip whose bootloader has been damaged.
 
+## Exercises
+
+<InArticleAd />
+
+
+The exercises use this board as you built it: an LM7805 in a TO-220 package without a heatsink, the 1N5817 that loses about 0.3 V, LEDs with series resistors, and through-hole parts on a two-layer board. Resistor values come from the E12 series: 100, 120, 150, 180, 220, 270, 330, 390, 470, 560, 680, 820 and the same digits times 10 and 100.
+
+### Exercise 1: Will the regulator stay cool enough?
+
+The board becomes a small data logger for a greenhouse: it feeds a soil sensor, an SD card module and a relay for a fan from its 5 V rail, 120 mA in all. It sits in a closed box where the air reaches 40 °C. You have a 12 V adapter and a 9 V adapter, and you want to know which one the board can use without a heatsink.
+
+```text title="Exercise 1: where the heat comes from"
+ adapter ─► D3 ─► LM7805 ─► 5 V, 120 mA
+          -0.3 V    │
+                    ▼ heat = (Vin - 0.3 - 5) × I
+```
+
+**Given:**
+- Adapter 12 V, then 9 V; D3 loses 0.3 V
+- Load on the 5 V rail: 120 mA (ignore the regulator's own few milliamperes)
+- LM7805 in TO-220 without a heatsink: 65 °C/W from junction to air
+- Air in the box: 40 °C; highest junction temperature: 125 °C
+
+**Find:** the power lost and the junction temperature with the 12 V adapter and with the 9 V adapter, and the largest load current the 12 V adapter allows.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Power with 12 V.** The regulator sees $12 - 0.3 = 11.7$ V, so $P = (11.7 - 5) \times 0.12 = 0.804$ W. ✅
+
+2. **Temperature with 12 V.** $T_j = 40 + 0.804 \times 65 = 92.3$ °C. ✅
+
+3. **With 9 V.** $P = (8.7 - 5) \times 0.12 = 0.444$ W and $T_j = 40 + 0.444 \times 65 = 68.9$ °C. ✅
+
+4. **Largest load at 12 V.** The junction may rise $125 - 40 = 85$ °C, which is $85 / 65 = 1.31$ W. Divided by 6.7 V: $I = 0.195$ A. ✅
+
+5. **Answer and check.** <span data-check="0.804" data-unit="W" data-label="Power with the 12 V adapter" /> <span data-check="92.3" data-unit="°C" data-label="Junction with the 12 V adapter" /> <span data-check="68.9" data-unit="°C" data-label="Junction with the 9 V adapter" /> <span data-check="0.195" data-unit="A" data-label="Largest load with the 12 V adapter" /> Both adapters work, and the 9 V one runs 23 °C cooler for the same work: a linear regulator turns every volt above 5 V into heat. Add a servo or a second relay, and the 12 V board reaches its limit at 195 mA, while the 9 V board allows 353 mA. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 2: A brighter status LED
+
+The logger needs a status LED that is easy to see across the greenhouse, driven by PB5. You choose a high-brightness 5 mm red LED. The 5 V rail is 4.8 to 5.2 V, because the LM7805 holds its output within 4 percent. An AVR pin should give no more than 20 mA.
+
+```text title="Exercise 2: the LED branch"
+ PB5 ──[ R ]──►|── GND
+       5 V     red LED
+```
+
+**Given:**
+- Pin voltage when high: 4.8 to 5.2 V (treat the pin as the 5 V rail; under load it sags a little, which only lowers the current)
+- LED forward voltage: 2.0 V typical, 1.8 V lowest, 2.4 V highest
+- Largest current allowed: 20 mA
+- E12 resistor values
+
+**Find:** the smallest E12 resistor that keeps the worst case at or under 20 mA, the typical current with it, the worst-case current, and the power in the resistor at the worst case.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Worst case.** The current is largest with the highest pin voltage and the lowest LED voltage: $5.2 - 1.8 = 3.4$ V across the resistor. ✅
+
+2. **Smallest resistor.** $R = 3.4 / 0.020 = 170$ Ω. The next E12 value up is 180 Ω. ✅
+
+3. **Typical current.** $(5.0 - 2.0) / 180 = 16.7$ mA. ✅
+
+4. **Worst-case current and power.** $3.4 / 180 = 18.9$ mA, and $P = 0.0189^2 \times 180 = 0.064$ W, so a 1/4 W resistor is enough. ✅
+
+5. **Answer and check.** <span data-check="180" data-unit="Ω" data-tol="0" data-label="Smallest E12 resistor" /> <span data-check="16.7" data-unit="mA" data-label="Typical current" /> <span data-check="18.9" data-unit="mA" data-label="Worst-case current" /> <span data-check="0.064" data-unit="W" data-label="Resistor power, worst case" /> The 330 Ω of the board gives 9.1 mA typical. 180 Ω nearly doubles the current and so the light. If 17 mA is still too dim, drive a brighter LED through a transistor rather than ask more of the pin: the whole chip may supply only 200 mA through its supply pins. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 3: Drill sizes for the thicker legs
+
+You make the board by home etching and must choose drill bits. A plated or bare hole must be larger than the lead it takes, or the lead does not go in, and not so large that the solder cannot fill the gap. A common rule, from IPC-7251 at its nominal level, makes the hole the largest lead size plus 0.2 mm. For a flat lead the largest size is its diagonal.
+
+```text title="Exercise 3: lead in hole, from above"
+   round lead          flat lead
+     (  •  )          (  ▬▬  )
+   hole = d + 0.2   hole = diagonal + 0.2
+```
+
+**Given:**
+- Resistor lead: round, 0.6 mm at most
+- 1N5817 (DO-41) lead: round, 0.86 mm at most
+- LM7805 (TO-220) lead: flat, 0.9 × 0.5 mm at most
+- Hole = largest lead size + 0.2 mm, rounded up to a drill in 0.05 mm steps
+
+**Find:** the hole for the resistor, the diode and the regulator, and the number of different drill sizes for these three parts.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Resistor.** $0.6 + 0.2 = 0.80$ mm. ✅
+
+2. **Diode.** $0.86 + 0.2 = 1.06$ mm, rounded up to 1.10 mm. ✅
+
+3. **Regulator.** The diagonal of the lead is $\sqrt{0.9^2 + 0.5^2} = 1.03$ mm, so $1.03 + 0.2 = 1.23$ mm, rounded up to 1.25 mm. ✅
+
+4. **Answer and check.** <span data-check="0.80" data-unit="mm" data-tol="0.01" data-label="Hole for the resistor" /> <span data-check="1.10" data-unit="mm" data-tol="0.01" data-label="Hole for the diode" /> <span data-check="1.25" data-unit="mm" data-tol="0.01" data-label="Hole for the regulator" /> <span data-check="3" data-unit="sizes" data-tol="0" data-label="Drill sizes for these parts" /> The 0.8 mm and 1.0 mm bits of the home etching steps fit the resistors but not the diode or the regulator: a 1.0 mm hole is smaller than the 1.03 mm diagonal of the regulator lead. The drill report of KiCad lists every hole in the footprints; compare each with the lead sizes in the data sheets before you drill. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 4: Can a track pass between two socket pins?
+
+While routing, you want a track from the crystal to pass between two pins of the 28-pin socket. The pads are round, 1.6 mm across, at the 2.54 mm pitch of the socket. KiCad lets the track through only if it keeps the clearance from both pads.
+
+```text title="Exercise 4: two pads and a track"
+   ( pad )  ║  ( pad )
+     1.6   track  1.6
+   ├──── 2.54 mm ────┤
+```
+
+**Given:**
+- Pads: 1.6 mm across, centres 2.54 mm apart
+- Home etching rules of this lesson: clearance 0.3 mm, track 0.5 mm
+- Factory rules: clearance 0.15 mm, track 0.25 mm
+
+**Find:** the copper gap between the two pads, the widest track that fits with the home etching clearance, and the widest track that fits with the factory clearance.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Gap between the pads.** $2.54 - 1.6 = 0.94$ mm. ✅
+
+2. **Home etching.** The track needs 0.3 mm on each side: $0.94 - 2 \times 0.3 = 0.34$ mm. The 0.5 mm track of the Default class does not fit; DRC would report it. ✅
+
+3. **Factory.** $0.94 - 2 \times 0.15 = 0.64$ mm. A 0.25 mm track fits, and so does a 0.5 mm one. ✅
+
+4. **Answer and check.** <span data-check="0.94" data-unit="mm" data-label="Copper gap between the pads" /> <span data-check="0.34" data-unit="mm" data-label="Widest track, home etching" /> <span data-check="0.64" data-unit="mm" data-label="Widest track, factory" /> On a home-etched board, a 0.3 mm track between pins is possible but easy to break and easy to bridge, so route around the socket or change layer at a pad. A factory board can take the track between the pins. This is why the design rules come from the way the board will be made. ✅
+
+</Steps>
+
+</details>
+
 ## What You Have Learned
 
 <InArticleAd />
