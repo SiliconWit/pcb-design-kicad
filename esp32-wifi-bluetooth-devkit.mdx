@@ -490,6 +490,165 @@ If the board does not respond after clicking Upload:
 - To check the radio against a reference, put your board and a bought ESP32 DevKitC (or a phone with a WiFi analyser app) at the same place and compare the RSSI of the same network. Within about 5 dB is good. 10 dB weaker means the antenna receives a tenth of the power, roughly a third of the range in open air: look at the copper near the antenna.
 - If the scan finds no networks, check the antenna keepout zone. Copper under the antenna is the most common cause of poor WiFi on custom ESP32 boards. Check also that no metal box and no hand covers the antenna.
 
+## Exercises
+
+<InArticleAd />
+
+
+The exercises use this devkit: USB 5 V into an AMS1117-3.3 in SOT-223, an ESP32-WROOM-32 that takes current in bursts when it transmits, a two-layer 1.6 mm FR-4 board with 1 oz copper (35 µm), and the 10 kΩ and 100 nF on EN.
+
+### Exercise 1: Copper for the regulator tab
+
+The devkit becomes the controller of a small air quality monitor that keeps WiFi on all the time, inside a box at 40 °C. The AMS1117 turns the difference between 5 V and 3.3 V into heat, and its tab passes that heat to the copper it is soldered to. You compare the bare footprint pad with 6 cm² of copper on the tab.
+
+```text title="Exercise 1: the regulator"
+ USB 5 V ─► AMS1117 ─► 3.3 V, I
+              │ tab
+              ▼ heat = (Vin - 3.3) × I
+          copper area
+```
+
+**Given:**
+- USB 5.0 V, and 5.25 V at the top of its range
+- Average current with WiFi on: 250 mA; worst case: 500 mA
+- Junction to air: 140 °C/W with the footprint pad only, 70 °C/W with 6 cm² of copper on the tab (typical values for a SOT-223 on a two-layer board; the curve in your regulator's data sheet decides)
+- Air in the box 40 °C; highest junction temperature 125 °C
+
+**Find:** the power lost at 250 mA from 5.0 V, the junction temperature with the pad only and with the copper, and the junction temperature with the copper at 500 mA from 5.25 V.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Power at 250 mA.** $P = (5.0 - 3.3) \times 0.25 = 0.425$ W. ✅
+
+2. **Pad only.** $T_j = 40 + 0.425 \times 140 = 99.5$ °C. ✅
+
+3. **With copper.** $T_j = 40 + 0.425 \times 70 = 69.8$ °C. ✅
+
+4. **Worst case with copper.** $P = (5.25 - 3.3) \times 0.5 = 0.975$ W and $T_j = 40 + 0.975 \times 70 = 108.3$ °C. With the pad only it would be 176.5 °C: the regulator would shut down. ✅
+
+5. **Answer and check.** <span data-check="0.425" data-unit="W" data-label="Power at 250 mA" /> <span data-check="99.5" data-unit="°C" data-label="Junction, pad only" /> <span data-check="69.8" data-unit="°C" data-label="Junction, with 6 cm² of copper" /> <span data-check="108.3" data-unit="°C" data-label="Junction at 500 mA, with copper" /> The copper halves the rise. The worst case is short bursts, not a steady 500 mA, so the copper case has margin. The heat also warms the board: keep a temperature or humidity sensor of the monitor away from the regulator. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 2: A 50 Ω track for an external antenna
+
+A version of the devkit for a metal enclosure uses the ESP32-WROOM-32U, which has a connector for an external antenna in place of the printed one. A customer asks for a board version with the module's antenna output brought to an SMA connector at the board edge, through a track of 50 Ω. A track over a ground plane is a microstrip, and its impedance depends on its width $w$, its height $h$ above the plane, the copper thickness $t$ and the permittivity $\varepsilon_r$ of the board.
+
+```text title="Exercise 2: microstrip, seen end-on"
+        ├─ w ─┤
+        ███████   track, t
+  ─────────────────── top of FR-4
+        h, εr
+  ███████████████████ ground plane
+```
+
+**Given:**
+- IPC-2141 estimate: $Z_0 = \dfrac{87}{\sqrt{\varepsilon_r + 1.41}} \ln\dfrac{5.98\,h}{0.8\,w + t}$. It is approximate, and good to about 10 percent for $0.1 < w/h < 2$
+- FR-4: $\varepsilon_r$ = 4.4; copper $t$ = 0.035 mm
+- Two-layer 1.6 mm board: track on top, ground on the bottom, $h$ = 1.5 mm
+- Four-layer board (JLCPCB 7628 stack-up): ground on layer 2, $h$ = 0.21 mm
+
+**Find:** the track width for 50 Ω on the two-layer board, the width on the four-layer board, and the impedance of an ordinary 0.5 mm track on the two-layer board.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Solve for the width.** $0.8\,w + t = 5.98\,h \,/\, e^{Z_0 \sqrt{\varepsilon_r + 1.41} / 87}$. With $Z_0$ = 50 Ω and $\varepsilon_r$ = 4.4 the exponent is $50 \times 2.410 / 87 = 1.385$, and $e^{1.385} = 3.996$. ✅
+
+2. **Two layers.** $0.8\,w + 0.035 = 5.98 \times 1.5 / 3.996 = 2.245$, so $w = 2.76$ mm ($w/h$ = 1.84, inside the range). ✅
+
+3. **Four layers.** $0.8\,w + 0.035 = 5.98 \times 0.21 / 3.996 = 0.315$, so $w = 0.35$ mm. ✅
+
+4. **A 0.5 mm track on two layers.** $Z_0 = 36.1 \times \ln\left(8.97 / 0.435\right) = 109$ Ω. ✅
+
+5. **Answer and check.** <span data-check="2.76" data-unit="mm" data-label="50 Ω width, two layers" /> <span data-check="0.35" data-unit="mm" data-label="50 Ω width, four layers" /> <span data-check="109" data-unit="Ω" data-label="Impedance of 0.5 mm, two layers" /> A 2.76 mm track is wider than the module pad and the connector pin, so on two layers designers use a grounded coplanar line (ground copper close on both sides, joined to the bottom by vias) to reach 50 Ω with a narrower track. Use the factory's impedance calculator for the final value; the estimate shows the size. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 3: Capacitors for the transmit burst
+
+When the ESP32 starts to transmit, its current jumps by about 300 mA in a microsecond. The AMS1117 cannot follow so fast: for a short time the capacitors on the 3.3 V rail supply the step, and the rail falls. The ESP32 needs at least 3.0 V.
+
+```text title="Exercise 3: the step and the dip"
+ I   ┌──────────   +300 mA
+ ────┘
+ V ──┐    ┌─────   dip while the
+     └────┘        regulator catches up
+```
+
+**Given:**
+- Current step: 300 mA
+- The regulator takes about 10 µs to raise its current; take the capacitors as supplying the whole step for that time
+- Allowed dip: 0.1 V
+- Capacitors on the rail now: 10 µF at the regulator output (the 100 nF ones are too small to count here)
+- The 3.3 V track from the regulator to the module: 40 mm long, 0.5 mm wide, carrying 380 mA
+
+**Find:** the capacitance for a dip of 0.1 V, the dip with the 10 µF alone, and the voltage lost in the 3.3 V track.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Charge the capacitors give.** $Q = I\,t = 0.3 \times 10 \times 10^{-6} = 3$ µC. ✅
+
+2. **Capacitance for 0.1 V.** $C = Q / \Delta V = 3\,\mu\text{C} / 0.1 = 30$ µF. ✅
+
+3. **With 10 µF alone.** $\Delta V = 3\,\mu\text{C} / 10\,\mu\text{F} = 0.30$ V: the rail falls to 3.0 V, the lowest the ESP32 accepts. ✅
+
+4. **The track.** $R = 1.72 \times 10^{-8} \times 0.040 / (0.5 \times 10^{-3} \times 35 \times 10^{-6}) = 0.039$ Ω, and $0.38 \times 0.039 = 14.9$ mV. ✅
+
+5. **Answer and check.** <span data-check="30" data-unit="µF" data-label="Capacitance for a 0.1 V dip" /> <span data-check="0.30" data-unit="V" data-label="Dip with 10 µF alone" /> <span data-check="14.9" data-unit="mV" data-label="Loss in the 3.3 V track" /> Add a 22 µF ceramic beside the module's 3.3 V pin: with the 10 µF it makes 32 µF and a dip of 0.094 V. The track loses little; the capacitor near the module matters more. A board that resets each time WiFi starts usually has this fault. ✅
+
+</Steps>
+
+</details>
+
+### Exercise 4: How long EN takes to rise
+
+R1 (10 kΩ) and C6 (100 nF) on EN delay the start of the ESP32 after power is applied, so that its supply is steady first. EN rises along the charging curve of the capacitor, $V = V_{DD}(1 - e^{-t/RC})$, and the chip sees EN as high from 0.75 $V_{DD}$.
+
+```text title="Exercise 4: the EN filter"
+ 3.3 V ──[ 10 kΩ ]──┬── EN
+                    │
+                  ─┴─ C
+                  ─┬─
+                    │
+                   GND
+```
+
+**Given:**
+- R = 10 kΩ, C = 100 nF; as a second case C = 1 µF
+- EN counts as high from 0.75 $V_{DD}$
+
+**Find:** the time constant and the time for EN to reach 0.75 $V_{DD}$ with 100 nF, and the time with 1 µF.
+
+<details>
+<summary>**Solution**</summary>
+
+<Steps>
+
+1. **Time constant.** $\tau = RC = 10{,}000 \times 100 \times 10^{-9} = 1.0$ ms. ✅
+
+2. **Time to 0.75.** $1 - e^{-t/\tau} = 0.75$ gives $t = \tau \ln 4 = 1.386\,\tau = 1.39$ ms. ✅
+
+3. **With 1 µF.** $\tau = 10$ ms and $t = 13.9$ ms. ✅
+
+4. **Answer and check.** <span data-check="1.0" data-unit="ms" data-label="Time constant, 100 nF" /> <span data-check="1.39" data-unit="ms" data-label="Time to high, 100 nF" /> <span data-check="13.9" data-unit="ms" data-label="Time to high, 1 µF" /> If your 5 V source rises slowly (a weak supply or a long cable), 1 µF gives the rail more time. But the auto-reset circuit must pull the same capacitor down and let it rise again for each upload, so a larger capacitor also slows every reset. ✅
+
+</Steps>
+
+</details>
+
 ## What You Have Learned
 
 <InArticleAd />
