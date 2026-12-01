@@ -29,23 +29,15 @@ On a two-layer board, ground is the copper that is left between the tracks. Each
 
 The order of the copper sheets and the insulation between them, with every thickness, is called the stack-up. A whole sheet of copper on one layer is called a plane:
 
-```text
-  Layer 1  F.Cu     signals and parts
-  ═══════════════════════════════════════
-           prepreg  about 0.2 mm
-  ═══════════════════════════════════════
-  Layer 2  In1.Cu   GND plane, whole sheet
-  ───────────────────────────────────────
-           core     about 1.0 mm
-  ───────────────────────────────────────
-  Layer 3  In2.Cu   +3V3 plane
-  ═══════════════════════════════════════
-           prepreg  about 0.2 mm
-  ═══════════════════════════════════════
-  Layer 4  B.Cu     signals and parts
-
-  Total thickness: about 1.6 mm
-```
+| From the top | KiCad layer | What it carries | Material or thickness |
+|---|---|---|---|
+| Layer 1 | F.Cu | signals and parts | copper |
+| Insulation | prepreg | | about 0.2 mm |
+| Layer 2 | In1.Cu | GND plane, a whole sheet | copper |
+| Insulation | core | | about 1.0 mm |
+| Layer 3 | In2.Cu | +3V3 plane | copper |
+| Insulation | prepreg | | about 0.2 mm |
+| Layer 4 | B.Cu | signals and parts | copper |
 
 The core is a rigid sheet of glass fibre and resin with copper on both faces. Prepreg is the same material, pressed in as a thin glue layer.
 
