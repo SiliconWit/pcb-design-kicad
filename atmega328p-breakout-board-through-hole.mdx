@@ -24,8 +24,11 @@ import { Card, CardGrid, Badge, Steps, LinkButton, FileTree } from '@astrojs/sta
 
 
 import PcbDesignKicadComments from '../../../../components/pcb-design-kicad/PcbDesignKicadComments.astro';
+import LessonAudio from '../../../../components/LessonAudio.astro';
 
 A circuit on a breadboard works on the desk and fails when you move it: a jumper wire falls out, a loose contact adds noise, and nobody can build the same circuit twice. A printed circuit board (PCB) fixes the wiring in copper, so the circuit can be carried, copied and given to another person. In this lesson you design your first board in KiCad 9, from an empty project to a board that blinks a light. The board carries an ATmega328P (the chip of the Arduino Uno) with its power supply, clock, reset button and programming connectors. Every part has wire legs that pass through holes in the board (through-hole parts), the easiest kind to solder. The lesson is long, so each main section ends at a point where you can save your work and stop. #KiCad #ATmega328P #PCBDesign
+
+<LessonAudio src="/media/lesson-audio/pcb-design-kicad/atmega328p-breakout-board-through-hole-294f03b3.mp3" minutes={4} />
 
 A board design is two drawings of one circuit. The **schematic** shows which pin connects to which pin, with no regard for size or position. The **layout** shows where each part sits and where each copper track runs. Draw the schematic first: a wiring mistake costs a minute to correct there and a new board in copper. KiCad carries the connections from the first drawing to the second, checks both, and writes the files a factory needs.
 
